@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HDOS 手帳</title>
+<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HDOS">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<style>
+  /* HDOS design: pocket 手帳 page. Colours and type from 03-COMPASS/HDOS/DESIGN.md. */
+  :root {
+    --paper: #fbfaf6; --card: #ffffff; --ink: #1c1d21; --mute: #62656d; --line: #e4e1d8;
+    --ai: #2f4f9e; --stamp: #c8402b; --ok: #1f7a4d;
+    --title: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
+    --body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --paper: #14161b; --card: #1c1f26; --ink: #eceae4; --mute: #a3a6ad; --line: #2e323b; --ai: #a9bcff; --ok: #5fc394; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6;
+    -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 14px;
+    padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+  h1 { font-family: var(--title); font-size: clamp(30px, 9vw, 40px); line-height: 1.15; margin: 0; letter-spacing: .01em; }
+  .who { margin: 2px 0 0; color: var(--mute); font-size: 17px; }
+  h2 { font-family: var(--title); font-size: 19px; margin: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+  .note { color: var(--mute); font-size: 14px; margin: 0; }
+  input[type=text], textarea { width: 100%; font-family: inherit; font-size: 16px; line-height: 1.6; color: var(--ink); background: var(--paper);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  textarea { min-height: 76px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ai); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px; padding: 0 18px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+  button.main { background: var(--ai); border-color: var(--ai); color: var(--card); }
+  button.line { background: #06c755; border-color: #06c755; color: #fff; }
+  button.x { min-height: 44px; padding: 0 10px; font-weight: 400; font-size: 14px; color: var(--mute); background: none; border: none; }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line); }
+  ul.list li:last-child { border-bottom: none; }
+  ul.list .t { flex: 1; overflow-wrap: anywhere; }
+  ul.list li.done .t { color: var(--mute); text-decoration: line-through; }
+  ul.list input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--ok); flex: none; }
+  .empty { color: var(--mute); font-size: 14px; }
+  pre { margin: 0; white-space: pre-wrap; font-family: inherit; font-size: 15px; background: var(--paper); border: 1px dashed var(--line);
+    border-radius: 10px; padding: 12px; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .stamp { font-family: var(--title); color: var(--stamp); border: 3px solid var(--stamp); border-radius: 50%; width: 48px; height: 48px;
+    display: grid; place-items: center; font-size: 22px; transform: rotate(-12deg); }
+  .msg { margin: 0; font-size: 14px; color: var(--ok); min-height: 1.6em; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="date">今日</h1>
+    <p class="who" id="who">HDOS 手帳</p>
+  </header>
+
+  <section class="card" id="welcome" hidden>
+    <h2>ようこそ</h2>
+    <p class="note">ログインもインストールもいりません。書いたことは、このスマホの中だけに残ります。リュウベンさんに届くのは、あなたが LINE で送る日報だけです。</p>
+    <p class="note">お客様の名前や会社のファイルは書かないでください。</p>
+    <input type="text" id="nm" maxlength="20" placeholder="呼び名（例：ヒデ）" aria-label="呼び名">
+    <div class="row"><button class="main" id="start">はじめる</button></div>
+  </section>
+
+  <section class="card" id="add" hidden>
+    <h2>＋ 書く</h2>
+    <textarea id="txt" placeholder="やること・メモ（キーボードのマイクで話してもOK）" aria-label="やること・メモ"></textarea>
+    <div class="row"><button class="main" id="addTask">タスクにする</button><button id="addMemo">メモにする</button></div>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+
+  <section class="card" id="tasksCard" hidden>
+    <h2>今日のタスク</h2>
+    <ul class="list" id="tasks"></ul>
+  </section>
+
+  <section class="card" id="memosCard" hidden>
+    <h2>今日のメモ</h2>
+    <ul class="list" id="memos"></ul>
+  </section>
+
+  <section class="card" id="rep" hidden>
+    <div class="head"><h2>日報</h2><span class="stamp" id="sent" hidden>済</span></div>
+    <p class="note">上の記録から自動でできます。困っていることだけ書いて、LINE で送ってください。</p>
+    <textarea id="trouble" placeholder="困っていること（なければ空のままでOK）" aria-label="困っていること"></textarea>
+    <pre id="preview"></pre>
+    <div class="row"><button class="line" id="sendLine">LINE で送る</button><button id="copy">コピー</button></div>
+  </section>
+
+  <section class="card" id="home" hidden>
+    <h2>ホーム画面に置く</h2>
+    <p class="note" id="homeNote">ブラウザのメニュー（︙ または 共有ボタン）から「ホーム画面に追加」を選ぶと、次からアプリのように1タップで開けます。</p>
+    <div class="row"><button id="install" hidden>ホーム画面に追加</button></div>
+  </section>
+
+  <p class="note">記録はこのスマホのブラウザに保存されます。ブラウザの履歴やデータを消すと、記録も消えます。</p>
+</div>
+
+<script>
+{
+const KEY = 'hdos-techo-v1';
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const dayOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const WD = '日月火水木金土';
+
+let st = { name: '', items: [], sentDay: '' };
+try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { flash('保存できませんでした。ブラウザの設定を確認してください。'); } };
+
+let today = '', msgT = null;
+function flash(t) { clearTimeout(msgT); $('#msg').textContent = t; msgT = setTimeout(() => { $('#msg').textContent = ''; }, 2000); }
+
+function li(item) {
+  const e = document.createElement('li');
+  if (item.kind === 'task') {
+    if (item.done) e.className = 'done';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!item.done; c.setAttribute('aria-label', '完了');
+    c.addEventListener('change', () => { item.done = c.checked; item.doneDay = c.checked ? today : ''; save(); render(); });
+    e.append(c);
+  }
+  const t = document.createElement('span'); t.className = 't'; t.textContent = item.text;
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '消す';
+  x.addEventListener('click', () => {
+    if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = '本当に消す'; setTimeout(() => { x.dataset.sure = ''; x.textContent = '消す'; }, 3000); return; }
+    st.items = st.items.filter(i => i !== item); save(); render();
+  });
+  e.append(t, x);
+  return e;
+}
+
+function fill(ul, items, emptyText) {
+  ul.textContent = '';
+  if (!items.length) { const e = document.createElement('li'); e.className = 'empty'; e.textContent = emptyText; ul.append(e); return; }
+  items.forEach(i => ul.append(li(i)));
+}
+
+function report() {
+  const d = new Date();
+  const done = st.items.filter(i => i.kind === 'task' && i.done && i.doneDay === today);
+  const open = st.items.filter(i => i.kind === 'task' && !i.done);
+  const memos = st.items.filter(i => i.kind === 'memo' && i.day === today);
+  const bullets = (arr, none) => arr.length ? arr.map(i => '・' + i.text).join('\n') : '・' + none;
+  return '【日報】' + (d.getMonth() + 1) + '/' + d.getDate() + '（' + WD[d.getDay()] + '）' + st.name + '\n\n' +
+    '■ 今日やったこと\n' + bullets(done, 'なし') + '\n\n' +
+    '■ 明日やること\n' + bullets(open, 'なし') + '\n\n' +
+    (memos.length ? '■ メモ\n' + bullets(memos, '') + '\n\n' : '') +
+    '■ 困っていること\n' + ($('#trouble').value.trim() || '特になし');
+}
+
+function render() {
+  const d = new Date();
+  today = dayOf(d);
+  $('#date').textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）';
+  const ready = !!st.name;
+  $('#welcome').hidden = ready;
+  ['#add', '#tasksCard', '#memosCard', '#rep', '#home'].forEach(s => { $(s).hidden = !ready || !!$(s).dataset.app; });
+  if (!ready) return;
+  $('#who').textContent = st.name + 'さんの手帳';
+  const tasks = st.items.filter(i => i.kind === 'task' && (!i.done || i.doneDay === today));
+  fill($('#tasks'), tasks, 'まだありません。上の「書く」から入れてください。');
+  fill($('#memos'), st.items.filter(i => i.kind === 'memo' && i.day === today), 'まだありません。');
+  $('#preview').textContent = report();
+  $('#sent').hidden = st.sentDay !== today;
+}
+
+function add(kind) {
+  const text = $('#txt').value.trim().slice(0, 500);
+  if (!text) { flash('書いてから押してください。'); return; }
+  st.items.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), kind, text, done: false, day: today, doneDay: '' });
+  $('#txt').value = ''; save(); render(); flash(kind === 'task' ? 'タスクにしました。' : 'メモにしました。');
+}
+
+$('#start').addEventListener('click', () => {
+  const n = $('#nm').value.trim().slice(0, 20);
+  if (!n) { $('#nm').focus(); return; }
+  st.name = n; save(); render();
+});
+$('#addTask').addEventListener('click', () => add('task'));
+$('#addMemo').addEventListener('click', () => add('memo'));
+$('#trouble').addEventListener('input', () => { $('#preview').textContent = report(); });
+
+function markSent() { st.sentDay = today; save(); render(); }
+$('#sendLine').addEventListener('click', () => {
+  markSent();
+  location.href = 'https://line.me/R/share?text=' + encodeURIComponent(report());
+});
+$('#copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(report()); markSent(); $('#copy').textContent = 'コピーしました'; }
+  catch (e) { $('#copy').textContent = 'コピーできません'; }
+  setTimeout(() => { $('#copy').textContent = 'コピー'; }, 2000);
+});
+
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#install').hidden = false; });
+$('#install').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#install').hidden = true; });
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('#home').dataset.app = '1';
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+}
+</script>
+</body>
+</html>
